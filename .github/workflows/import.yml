@@ -1,0 +1,22 @@
+name: Import verified Lean release
+on: push
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check bundle and publish the original two commits
+        run: |
+          set -euo pipefail
+          base64 -d release.bundle.b64 > release.bundle
+          echo 'b081e2d920c9e91cdc65c3aa17d9e905481fc578aacde2d1bcfe7ca92172e739  release.bundle' | sha256sum -c -
+          git fetch ./release.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = f14c6aec75abcbd5394ac59dfb2afec25d357e50
+          test "$(git rev-parse FETCH_HEAD^)" = 9a810783d4a4fc174247c7d4e8a22d1b2e1dca7d
+          test "$(git rev-list --count FETCH_HEAD)" = 2
+          git fsck --full
+          git push origin FETCH_HEAD:refs/heads/release
